@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDP Calculator</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: #e8edf3;
+            font-family: Arial, sans-serif;
+        }
+        .calculator {
+            width: 100%;
+            max-width: 340px;
+            padding: 24px;
+            background: #243246;
+            border-radius: 16px;
+            box-shadow: 0 12px 30px #18263830;
+        }
+        h2 { color: white; text-align: center; margin: 0 0 20px; }
+        #result {
+            width: 100%;
+            height: 64px;
+            margin-bottom: 14px;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #243246;
+            text-align: right;
+            font-size: 26px;
+        }
+        .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+        button {
+            height: 54px;
+            border: 0;
+            border-radius: 8px;
+            background: #f1f5f9;
+            color: #243246;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        button:hover { background: #dbe4ef; }
+        button:active { transform: scale(0.96); }
+        button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+        .operator { background: #c9dcff; }
+        .clear { background: #ffd4d4; }
+        .equal { background: #3970d6; color: white; }
+        .equal:hover { background: #2c5db9; }
+        .zero { grid-column: span 2; }
+    </style>
+</head>
+<body>
+    <main class="calculator">
+        <h2>Calculator</h2>
+        <input type="text" id="result" placeholder="0" aria-label="Calculator display" readonly>
+        <div class="keys">
+            <button class="clear" onclick="clearDisplay()">C</button>
+            <button onclick="addValue('(')">(</button>
+            <button onclick="addValue(')')">)</button>
+            <button class="operator" onclick="addValue('/')" aria-label="Divide">÷</button>
+
+            <button onclick="addValue('7')">7</button>
+            <button onclick="addValue('8')">8</button>
+            <button onclick="addValue('9')">9</button>
+            <button class="operator" onclick="addValue('*')" aria-label="Multiply">×</button>
+
+            <button onclick="addValue('4')">4</button>
+            <button onclick="addValue('5')">5</button>
+            <button onclick="addValue('6')">6</button>
+            <button class="operator" onclick="addValue('-')" aria-label="Subtract">−</button>
+
+            <button onclick="addValue('1')">1</button>
+            <button onclick="addValue('2')">2</button>
+            <button onclick="addValue('3')">3</button>
+            <button class="operator" onclick="addValue('+')" aria-label="Add">+</button>
+
+            <button class="zero" onclick="addValue('0')">0</button>
+            <button onclick="addValue('.')">.</button>
+            <button class="equal" onclick="calculate()">=</button>
+        </div>
+    </main>
+
+    <script>
+        const display = document.getElementById("result");
+        let finished = false;
+
+        function addValue(value) {
+            if (display.value === "Error" || (finished && !"+-*/".includes(value))) {
+                display.value = "";
+            }
+            finished = false;
+            display.value += value;
+        }
+
+        function clearDisplay() {
+            display.value = "";
+            finished = false;
+        }
+
+        // Evaluate arithmetic with standard operator precedence, without eval().
+        function evaluate(expression) {
+            let i = 0;
+
+            function number() {
+                if (expression[i] === "+" || expression[i] === "-") {
+                    const sign = expression[i++];
+                    return sign === "-" ? -number() : number();
+                }
+                if (expression[i] === "(") {
+                    i++;
+                    const value = sum();
+                    if (expression[i++] !== ")") throw new Error("Missing parenthesis");
+                    return value;
+                }
+                const match = expression.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
+                if (!match) throw new Error("Invalid number");
+                i += match[0].length;
+                return Number(match[0]);
+            }
+
+            function product() {
+                let value = number();
+                while (expression[i] === "*" || expression[i] === "/") {
+                    const operator = expression[i++];
+                    const next = number();
+                    value = operator === "*" ? value * next : value / next;
+                }
+                return value;
+            }
+
+            function sum() {
+                let value = product();
+                while (expression[i] === "+" || expression[i] === "-") {
+                    const operator = expression[i++];
+                    const next = product();
+                    value = operator === "+" ? value + next : value - next;
+                }
+                return value;
+            }
+
+            const result = sum();
+            if (i !== expression.length || !Number.isFinite(result)) throw new Error("Invalid expression");
+            return Number(result.toPrecision(12));
+        }
+
+        function calculate() {
+            if (!display.value) return;
+            try {
+                display.value = evaluate(display.value);
+            } catch (error) {
+                display.value = "Error";
+            }
+            finished = true;
+        }
+
+        document.addEventListener("keydown", function (event) {
+            if (/^[0-9.+*/()-]$/.test(event.key)) {
+                addValue(event.key);
+                event.preventDefault();
+            } else if (event.key === "Enter" || event.key === "=") {
+                calculate();
+                event.preventDefault();
+            } else if (event.key === "Escape" || event.key.toLowerCase() === "c") {
+                clearDisplay();
+            } else if (event.key === "Backspace") {
+                display.value = display.value === "Error" ? "" : display.value.slice(0, -1);
+                finished = false;
+            }
+        });
+    </script>
+</body>
+</html>
